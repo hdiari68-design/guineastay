@@ -129,7 +129,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String?>(
-                  value: _type,
+                                   initialValue: _type,
                   decoration: const InputDecoration(labelText: 'Type de logement'),
                   items: [
                     const DropdownMenuItem(value: null, child: Text('Tous')),
