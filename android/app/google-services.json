@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1043062188947",
+    "project_id": "guineastay-bbc53",
+    "storage_bucket": "guineastay-bbc53.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1043062188947:android:9ef2ae9f2867cea4a01666",
+        "android_client_info": {
+          "package_name": "com.guineastay.guineastay"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyANm9MvJFzxI4ObChp_gVoRCqn2nhRlpww"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

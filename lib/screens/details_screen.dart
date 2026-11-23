@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../data/app_state.dart';
 import '../models/logement.dart';
+import '../services/auth_service.dart';
 import '../theme.dart';
 import '../utils/format.dart';
 import '../widgets/equipements.dart';
 import '../widgets/logement_image.dart';
+import 'connexion_screen.dart';
 import 'reservation_screen.dart';
 
 /// Écran DÉTAILS DU LOGEMENT.
@@ -118,17 +120,27 @@ class DetailsScreen extends StatelessWidget {
               FilledButton(
                 // Taille fixe ici, car le bouton est dans une Row.
                 style: FilledButton.styleFrom(minimumSize: const Size(150, 50)),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ReservationScreen(
-                      logement: logement,
-                      arrivee: arrivee,
-                      depart: depart,
-                      voyageurs: voyageurs,
+                onPressed: () async {
+                  // Il faut être connecté pour réserver.
+                  if (AuthService.actuel == null) {
+                    final connecte = await Navigator.push<bool>(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ConnexionScreen()),
+                    );
+                    if (connecte != true || !context.mounted) return;
+                  }
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ReservationScreen(
+                        logement: logement,
+                        arrivee: arrivee,
+                        depart: depart,
+                        voyageurs: voyageurs,
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
                 child: const Text('Réserver'),
               ),
             ],

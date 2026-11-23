@@ -1,9 +1,16 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import 'firebase_options.dart';
 import 'screens/shell.dart';
 import 'theme.dart';
 
-void main() => runApp(const GuineaStayApp());
+Future<void> main() async {
+  // Obligatoire avant d'utiliser Firebase.
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  runApp(const GuineaStayApp());
+}
 
 class GuineaStayApp extends StatelessWidget {
   const GuineaStayApp({super.key});
