@@ -61,7 +61,7 @@ class LigneLogement extends StatelessWidget {
                   Text('${logement.chambres} chambre${logement.chambres > 1 ? 's' : ''}'),
                   Row(children: [
                     const Icon(Icons.star, size: 16, color: Colors.amber),
-                    Text(' ${logement.note}'),
+                    Text(' ${logement.noteTexte}'),
                   ]),
                 ],
               ),

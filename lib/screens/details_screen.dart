@@ -54,7 +54,14 @@ class DetailsScreen extends StatelessWidget {
               const SizedBox(width: 8),
             ],
             flexibleSpace: FlexibleSpaceBar(
-              background: LogementImage(source: logement.imageUrl),
+              // Plusieurs photos : on peut les faire défiler du doigt.
+              background: logement.photos.length > 1
+                  ? PageView(
+                      children: [
+                        for (final url in logement.photos) LogementImage(source: url),
+                      ],
+                    )
+                  : LogementImage(source: logement.imageUrl),
             ),
           ),
           SliverToBoxAdapter(
@@ -71,7 +78,7 @@ class DetailsScreen extends StatelessWidget {
                     Text(' ${logement.lieu}   ',
                         style: const TextStyle(color: Couleurs.texteSecondaire)),
                     const Icon(Icons.star, size: 18, color: Colors.amber),
-                    Text(' ${logement.note}'),
+                    Text(' ${logement.noteTexte}'),
                   ]),
                   const SizedBox(height: 16),
                   LigneEquipements(

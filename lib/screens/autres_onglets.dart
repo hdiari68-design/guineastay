@@ -2,15 +2,16 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../data/app_state.dart';
-import '../data/donnees_test.dart';
 import '../models/reservation.dart';
 import '../services/auth_service.dart';
+import '../services/logement_service.dart';
 import '../theme.dart';
 import '../utils/format.dart';
 import '../widgets/ligne_logement.dart';
 import '../widgets/logement_image.dart';
 import 'connexion_screen.dart';
 import 'inscription_screen.dart';
+import 'publier_screen.dart';
 
 /// Onglet FAVORIS
 class FavorisScreen extends StatelessWidget {
@@ -23,7 +24,7 @@ class FavorisScreen extends StatelessWidget {
       body: ValueListenableBuilder<Set<String>>(
         valueListenable: favoris,
         builder: (context, ids, _) {
-          final liste = logementsTest.where((l) => ids.contains(l.id)).toList();
+          final liste = LogementService.tous.value.where((l) => ids.contains(l.id)).toList();
           if (liste.isEmpty) {
             return const _Vide(
               icone: Icons.favorite_border,
@@ -159,6 +160,15 @@ class ProfilScreen extends StatelessWidget {
           textAlign: TextAlign.center,
           style: const TextStyle(color: Couleurs.texteSecondaire)),
       const SizedBox(height: 24),
+      FilledButton.icon(
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const PublierScreen()),
+        ),
+        icon: const Icon(Icons.add_home_outlined),
+        label: const Text('Publier un logement'),
+      ),
+      const SizedBox(height: 8),
       ListTile(
         leading: const Icon(Icons.calendar_month_outlined),
         title: const Text('Mes réservations'),

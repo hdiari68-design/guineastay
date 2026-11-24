@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/app_state.dart';
-import '../data/donnees_test.dart';
+import '../services/logement_service.dart';
 import '../theme.dart';
 import '../widgets/carte_logement.dart';
 import '../widgets/logement_image.dart';
@@ -30,19 +30,23 @@ class AccueilScreen extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
           ),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            // S'adapte à la largeur : 2 colonnes sur téléphone, plus sur le web.
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 260,
-              mainAxisSpacing: 16,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.8,
+          // Se met à jour tout seul quand une annonce est publiée.
+          ValueListenableBuilder(
+            valueListenable: LogementService.tous,
+            builder: (context, logements, _) => GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              // S'adapte à la largeur : 2 colonnes sur téléphone, plus sur le web.
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 260,
+                mainAxisSpacing: 16,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.8,
+              ),
+              itemCount: logements.length,
+              itemBuilder: (context, i) => CarteLogement(logement: logements[i]),
             ),
-            itemCount: logementsTest.length,
-            itemBuilder: (context, i) => CarteLogement(logement: logementsTest[i]),
           ),
           const SizedBox(height: 24),
         ],
@@ -62,7 +66,7 @@ class _Banniere extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           const LogementImage(
-                                                source: 'assets/images/banniere_accueil.jpg',
+            source: 'assets/images/banniere_accueil.jpg',
           ),
           // Voile sombre pour que le texte blanc soit lisible.
           const DecoratedBox(
@@ -154,7 +158,7 @@ class _Categories extends StatelessWidget {
               MaterialPageRoute(
                 builder: (_) => ResultatsScreen(
                   titre: libelle,
-                  resultats: logementsTest.where((l) => l.type == type).toList(),
+                  resultats: LogementService.tous.value.where((l) => l.type == type).toList(),
                 ),
               ),
             ),

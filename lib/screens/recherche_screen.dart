@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/donnees_test.dart';
+import '../services/logement_service.dart';
 import '../utils/format.dart';
 import '../widgets/compteur.dart';
 import '../widgets/infos_reservation.dart';
@@ -46,7 +47,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
   void _rechercher() {
     final texte = _destination.text.trim().toLowerCase();
 
-    final resultats = logementsTest.where((l) {
+    final resultats = LogementService.tous.value.where((l) {
       final lieuOk = texte.isEmpty ||
           l.ville.toLowerCase().contains(texte) ||
           l.quartier.toLowerCase().contains(texte);
@@ -83,7 +84,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
               fit: StackFit.expand,
               children: const [
                 LogementImage(
-                                                     source: 'assets/images/banniere_recherche.jpg',
+                  source: 'assets/images/banniere_recherche.jpg',
                 ),
                 ColoredBox(color: Color(0x55000000)),
                 Center(
@@ -94,7 +95,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
               ],
             ),
           ),
-          Padding(
+          Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -129,7 +130,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String?>(
-                                   initialValue: _type,
+                  initialValue: _type,
                   decoration: const InputDecoration(labelText: 'Type de logement'),
                   items: [
                     const DropdownMenuItem(value: null, child: Text('Tous')),
@@ -170,7 +171,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
                 ),
               ],
             ),
-          ),
+          ))),
         ],
       ),
     );

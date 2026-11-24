@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 
 import 'firebase_options.dart';
 import 'screens/shell.dart';
+import 'services/logement_service.dart';
 import 'theme.dart';
 
 Future<void> main() async {
   // Obligatoire avant d'utiliser Firebase.
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  LogementService.demarrer(); // charge les annonces publiées
   runApp(const GuineaStayApp());
 }
 

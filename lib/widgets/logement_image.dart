@@ -29,6 +29,8 @@ class LogementImage extends StatelessWidget {
               size: 40, color: Couleurs.texteSecondaire),
         );
 
+    if (source.isEmpty) return ClipRRect(borderRadius: rayon, child: remplacement());
+
     final Widget image = source.startsWith('assets/')
         ? Image.asset(
             source,
