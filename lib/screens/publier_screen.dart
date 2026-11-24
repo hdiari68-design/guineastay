@@ -11,10 +11,31 @@ import '../services/cloudinary_service.dart';
 import '../services/logement_service.dart';
 import '../theme.dart';
 
+/// Une photo de l'annonce : soit déjà en ligne (url), soit choisie sur
+/// l'appareil et pas encore envoyée (fichier + octets pour l'aperçu).
+class _Photo {
+  final String? url;
+  final XFile? fichier;
+  final Uint8List? octets;
+
+  const _Photo.enLigne(String this.url)
+      : fichier = null,
+        octets = null;
+  const _Photo.locale(XFile this.fichier, Uint8List this.octets) : url = null;
+}
+
+/// Met une majuscule au début : "kipe" -> "Kipe".
+String _majuscule(String texte) {
+  final t = texte.trim();
+  return t.isEmpty ? t : t[0].toUpperCase() + t.substring(1);
+}
+
 /// Écran PUBLIER UN LOGEMENT (côté hôte).
-/// Il faut être connecté pour l'ouvrir (on y accède depuis le Profil).
+/// Avec [logement] : l'écran sert à MODIFIER cette annonce.
 class PublierScreen extends StatefulWidget {
-  const PublierScreen({super.key});
+  final Logement? logement;
+
+  const PublierScreen({super.key, this.logement});
 
   @override
   State<PublierScreen> createState() => _PublierScreenState();
@@ -35,12 +56,33 @@ class _PublierScreenState extends State<PublierScreen> {
   String _type = typesLogement.first;
   final Set<String> _equipements = {};
 
-  /// Photos choisies : le fichier + ses octets (pour l'aperçu, web et mobile).
-  final List<(XFile, Uint8List)> _photos = [];
+  final List<_Photo> _photos = [];
 
   bool _enCours = false;
   String _etape = '';
   String? _erreur;
+
+  bool get _modification => widget.logement != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final l = widget.logement;
+    if (l != null) {
+      // Mode MODIFICATION : on pré-remplit le formulaire.
+      _titre.text = l.titre;
+      _ville.text = l.ville;
+      _quartier.text = l.quartier;
+      _description.text = l.description;
+      _prix.text = l.prixNuit.toStringAsFixed(0);
+      _chambres.text = '${l.chambres}';
+      _voyageurs.text = '${l.voyageursMax}';
+      if (typesLogement.contains(l.type)) _type = l.type;
+      _equipements.addAll(l.equipements);
+      final urls = l.photos.isNotEmpty ? l.photos : [l.imageUrl];
+      _photos.addAll(urls.where((u) => u.isNotEmpty).map(_Photo.enLigne));
+    }
+  }
 
   @override
   void dispose() {
@@ -57,7 +99,7 @@ class _PublierScreenState extends State<PublierScreen> {
     );
     for (final photo in choisies) {
       if (_photos.length >= maxPhotos) break;
-      _photos.add((photo, await photo.readAsBytes()));
+      _photos.add(_Photo.locale(photo, await photo.readAsBytes()));
     }
     if (mounted) setState(() {});
   }
@@ -72,20 +114,27 @@ class _PublierScreenState extends State<PublierScreen> {
 
     setState(() => _enCours = true);
     try {
-      // 1. Envoyer les photos sur Cloudinary, une par une.
+      // 1. Envoyer sur Cloudinary seulement les NOUVELLES photos.
+      final aEnvoyer = _photos.where((p) => p.url == null).length;
+      var envoyees = 0;
       final urls = <String>[];
-      for (var i = 0; i < _photos.length; i++) {
-        setState(() => _etape = 'Envoi des photos (${i + 1}/${_photos.length})…');
-        urls.add(await CloudinaryService.envoyer(_photos[i].$1));
+      for (final photo in _photos) {
+        if (photo.url != null) {
+          urls.add(photo.url!); // déjà en ligne
+        } else {
+          envoyees++;
+          setState(() => _etape = 'Envoi des photos ($envoyees/$aEnvoyer)…');
+          urls.add(await CloudinaryService.envoyer(photo.fichier!));
+        }
       }
 
       // 2. Enregistrer l'annonce dans Firestore.
-      setState(() => _etape = 'Publication de l\'annonce…');
-      await LogementService.publier(Logement(
-        id: '', // Firestore crée l'identifiant
-        titre: _titre.text.trim(),
-        ville: _ville.text.trim(),
-        quartier: _quartier.text.trim(),
+      setState(() => _etape = 'Enregistrement de l\'annonce…');
+      final logement = Logement(
+        id: widget.logement?.id ?? '', // nouvelle annonce : Firestore crée l'identifiant
+        titre: _majuscule(_titre.text),
+        ville: _majuscule(_ville.text),
+        quartier: _majuscule(_quartier.text),
         type: _type,
         description: _description.text.trim(),
         imageUrl: urls.first,
@@ -93,18 +142,27 @@ class _PublierScreenState extends State<PublierScreen> {
         prixNuit: double.parse(_prix.text.replaceAll(',', '.')),
         chambres: int.parse(_chambres.text),
         voyageursMax: int.parse(_voyageurs.text),
-        note: 0,
+        note: widget.logement?.note ?? 0,
         equipements: _equipements.toList(),
         hoteId: AuthService.actuel!.uid,
-      ));
+      );
+      if (_modification) {
+        await LogementService.modifier(logement);
+      } else {
+        await LogementService.publier(logement);
+      }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Ton logement est en ligne ! 🎉')),
+        SnackBar(
+          content: Text(_modification
+              ? 'Annonce mise à jour ✅'
+              : 'Ton logement est en ligne ! 🎉'),
+        ),
       );
       Navigator.pop(context);
     } catch (e) {
-      setState(() => _erreur = 'La publication a échoué : $e');
+      setState(() => _erreur = 'L\'enregistrement a échoué : $e');
     } finally {
       if (mounted) setState(() => _enCours = false);
     }
@@ -115,7 +173,8 @@ class _PublierScreenState extends State<PublierScreen> {
     const titreSection = TextStyle(fontWeight: FontWeight.bold, fontSize: 16);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Publier un logement')),
+      appBar: AppBar(
+          title: Text(_modification ? 'Modifier l\'annonce' : 'Publier un logement')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
@@ -256,7 +315,7 @@ class _PublierScreenState extends State<PublierScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
                         )
                       : const Icon(Icons.cloud_upload_outlined),
-                  label: const Text('Publier mon logement'),
+                  label: Text(_modification ? 'Enregistrer les modifications' : 'Publier mon logement'),
                 ),
                 const SizedBox(height: 24),
               ],
@@ -286,7 +345,9 @@ class _PublierScreenState extends State<PublierScreen> {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(10),
-          child: Image.memory(_photos[i].$2, width: 100, height: 100, fit: BoxFit.cover),
+          child: _photos[i].url != null
+              ? Image.network(_photos[i].url!, width: 100, height: 100, fit: BoxFit.cover)
+              : Image.memory(_photos[i].octets!, width: 100, height: 100, fit: BoxFit.cover),
         ),
         if (i == 0)
           Positioned(

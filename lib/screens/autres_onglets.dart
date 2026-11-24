@@ -11,6 +11,7 @@ import '../widgets/carte_reservation.dart';
 import '../widgets/ligne_logement.dart';
 import 'connexion_screen.dart';
 import 'inscription_screen.dart';
+import 'mes_annonces_screen.dart';
 import 'publier_screen.dart';
 import 'reservations_recues_screen.dart';
 
@@ -171,6 +172,15 @@ class ProfilScreen extends StatelessWidget {
         label: const Text('Publier un logement'),
       ),
       const SizedBox(height: 8),
+      ListTile(
+        leading: const Icon(Icons.home_work_outlined),
+        title: const Text('Mes annonces (hôte)'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const MesAnnoncesScreen()),
+        ),
+      ),
       ListTile(
         leading: const Icon(Icons.inbox_outlined),
         title: const Text('Réservations reçues (hôte)'),

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/donnees_test.dart';
 import '../models/logement.dart';
+import 'reservation_service.dart';
 
 /// Lit et enregistre les logements dans Firestore (collection "logements").
 class LogementService {
@@ -32,6 +33,33 @@ class LogementService {
       },
       onError: (e) => debugPrint('Firestore (logements) : $e'),
     );
+  }
+
+  /// Les annonces publiées par l'hôte [uid] (écran "Mes annonces").
+  static Stream<List<Logement>> deLHote(String uid) =>
+      _col.where('hoteId', isEqualTo: uid).snapshots().map(
+            (snap) => snap.docs.map(Logement.fromFirestore).toList(),
+          );
+
+  /// Met à jour une annonce existante (la note n'est jamais modifiée ici).
+  static Future<void> modifier(Logement logement) {
+    final donnees = logement.toMap()..remove('note');
+    return _col.doc(logement.id).update({
+      ...donnees,
+      'modifieLe': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Supprime une annonce, SAUF si un voyageur a une réservation à venir.
+  static Future<void> supprimer(Logement logement) async {
+    final reservations = await ReservationService.deLHote(logement.hoteId).first;
+    final aVenir = reservations.any((r) =>
+        r.logement.id == logement.id && !r.estAnnulee && r.depart.isAfter(DateTime.now()));
+    if (aVenir) {
+      throw Exception(
+          'Ce logement a des réservations à venir. Attends la fin des séjours avant de le supprimer.');
+    }
+    await _col.doc(logement.id).delete();
   }
 
   /// Enregistre une nouvelle annonce et marque son auteur comme hôte.
