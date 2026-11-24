@@ -15,3 +15,14 @@ String formaterPlage(DateTime debut, DateTime fin) =>
 /// Pour l'instant en dollars comme dans la maquette Figma.
 /// Pour passer au franc guinéen, il suffit de changer cette fonction.
 String formaterPrix(double montant) => '\$${montant.toStringAsFixed(0)}';
+
+/// Heure d'un message : "14:05" aujourd'hui, sinon "12 déc.".
+String formaterMoment(DateTime d) {
+  final maintenant = DateTime.now();
+  final memeJour =
+      d.year == maintenant.year && d.month == maintenant.month && d.day == maintenant.day;
+  if (memeJour) {
+    return '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+  }
+  return '${d.day} ${_mois[d.month - 1]}';
+}

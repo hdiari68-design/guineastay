@@ -5,6 +5,7 @@ import '../models/logement.dart';
 import '../services/auth_service.dart';
 import '../theme.dart';
 import '../utils/format.dart';
+import '../widgets/bouton_contacter.dart';
 import '../widgets/equipements.dart';
 import '../widgets/logement_image.dart';
 import 'connexion_screen.dart';
@@ -99,6 +100,17 @@ class DetailsScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text('Jusqu\'à ${logement.voyageursMax} voyageurs',
                       style: const TextStyle(color: Couleurs.texteSecondaire)),
+                  if (peutContacter(logement)) ...[
+                    const Divider(height: 32),
+                    const Text('Une question ?', style: titreSection),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => contacterHote(context, logement),
+                      icon: const Icon(Icons.chat_bubble_outline),
+                      label: const Text('Contacter l\'hôte'),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                 ],
               ),
             ),

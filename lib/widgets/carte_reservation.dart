@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../models/conversation.dart';
 import '../models/reservation.dart';
+import '../screens/chat_screen.dart';
 import '../services/reservation_service.dart';
 import '../theme.dart';
 import '../utils/format.dart';
+import 'bouton_contacter.dart';
 import 'logement_image.dart';
 
 /// Une réservation dans une liste.
@@ -41,6 +44,22 @@ class CarteReservation extends StatelessWidget {
             .showSnackBar(SnackBar(content: Text('Annulation impossible : $e')));
       }
     }
+  }
+
+  void _contacter(BuildContext context) {
+    final r = reservation;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChatScreen(
+          conversation: Conversation.nouvelle(
+            logement: r.logement,
+            voyageurId: r.voyageurId,
+            voyageurNom: r.voyageurNom,
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -106,16 +125,24 @@ class CarteReservation extends StatelessWidget {
                 ),
               ],
             ),
-            // Le voyageur peut annuler tant que le séjour n'a pas commencé.
-            if (!pourHote && !r.estAnnulee && r.arrivee.isAfter(DateTime.now()))
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => _annuler(context),
-                  style: TextButton.styleFrom(foregroundColor: Colors.red),
-                  child: const Text('Annuler'),
-                ),
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (peutContacter(r.logement))
+                  TextButton.icon(
+                    onPressed: () => _contacter(context),
+                    icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                    label: Text(pourHote ? 'Écrire au voyageur' : 'Écrire à l\'hôte'),
+                  ),
+                // Le voyageur peut annuler tant que le séjour n'a pas commencé.
+                if (!pourHote && !r.estAnnulee && r.arrivee.isAfter(DateTime.now()))
+                  TextButton(
+                    onPressed: () => _annuler(context),
+                    style: TextButton.styleFrom(foregroundColor: Colors.red),
+                    child: const Text('Annuler'),
+                  ),
+              ],
+            ),
           ],
         ),
       ),

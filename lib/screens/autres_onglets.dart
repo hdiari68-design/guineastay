@@ -2,14 +2,17 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../data/app_state.dart';
+import '../models/conversation.dart';
 import '../models/reservation.dart';
 import '../services/auth_service.dart';
 import '../services/logement_service.dart';
+import '../services/message_service.dart';
 import '../services/reservation_service.dart';
 import '../theme.dart';
 import '../widgets/carte_reservation.dart';
 import '../widgets/ligne_logement.dart';
 import 'connexion_screen.dart';
+import 'conversations_screen.dart';
 import 'inscription_screen.dart';
 import 'mes_annonces_screen.dart';
 import 'publier_screen.dart';
@@ -172,6 +175,27 @@ class ProfilScreen extends StatelessWidget {
         label: const Text('Publier un logement'),
       ),
       const SizedBox(height: 8),
+      // Messages, avec le nombre de conversations non lues.
+      StreamBuilder<List<Conversation>>(
+        stream: MessageService.mesConversations(user.uid),
+        builder: (context, snapshot) {
+          final nonLues =
+              (snapshot.data ?? []).where((c) => c.nonLuPour(user.uid)).length;
+          return ListTile(
+            leading: Badge(
+              isLabelVisible: nonLues > 0,
+              label: Text('$nonLues'),
+              child: const Icon(Icons.chat_bubble_outline),
+            ),
+            title: const Text('Messages'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ConversationsScreen()),
+            ),
+          );
+        },
+      ),
       ListTile(
         leading: const Icon(Icons.home_work_outlined),
         title: const Text('Mes annonces (hôte)'),
