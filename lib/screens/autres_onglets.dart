@@ -5,13 +5,14 @@ import '../data/app_state.dart';
 import '../models/reservation.dart';
 import '../services/auth_service.dart';
 import '../services/logement_service.dart';
+import '../services/reservation_service.dart';
 import '../theme.dart';
-import '../utils/format.dart';
+import '../widgets/carte_reservation.dart';
 import '../widgets/ligne_logement.dart';
-import '../widgets/logement_image.dart';
 import 'connexion_screen.dart';
 import 'inscription_screen.dart';
 import 'publier_screen.dart';
+import 'reservations_recues_screen.dart';
 
 /// Onglet FAVORIS
 class FavorisScreen extends StatelessWidget {
@@ -38,7 +39,7 @@ class FavorisScreen extends StatelessWidget {
   }
 }
 
-/// Onglet RÉSERVATIONS
+/// Onglet RÉSERVATIONS (lues dans Firestore, en direct).
 class MesReservationsScreen extends StatelessWidget {
   const MesReservationsScreen({super.key});
 
@@ -46,38 +47,39 @@ class MesReservationsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Mes réservations')),
-      body: ValueListenableBuilder<List<Reservation>>(
-        valueListenable: mesReservations,
-        builder: (context, liste, _) {
-          if (liste.isEmpty) {
+      body: StreamBuilder<User?>(
+        stream: AuthService.utilisateur,
+        builder: (context, auth) {
+          final user = auth.data;
+          if (user == null) {
             return const _Vide(
-              icone: Icons.calendar_month_outlined,
-              texte: 'Aucune réservation pour le moment.',
+              icone: Icons.lock_outline,
+              texte: 'Connecte-toi (onglet Profil) pour voir tes réservations.',
             );
           }
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: liste.length,
-            itemBuilder: (context, i) {
-              final r = liste[liste.length - 1 - i]; // la plus récente en haut
-              return Card(
-                margin: const EdgeInsets.only(bottom: 12),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(10),
-                  leading: LogementImage(
-                    source: r.logement.imageUrl,
-                    largeur: 70,
-                    hauteur: 70,
-                    rayon: BorderRadius.circular(8),
+          return StreamBuilder<List<Reservation>>(
+            stream: ReservationService.duVoyageur(user.uid),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Center(child: Text('Erreur : ${snapshot.error}'));
+              }
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final liste = snapshot.data!;
+              if (liste.isEmpty) {
+                return const _Vide(
+                  icone: Icons.calendar_month_outlined,
+                  texte: 'Aucune réservation pour le moment.',
+                );
+              }
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 700),
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [for (final r in liste) CarteReservation(reservation: r)],
                   ),
-                  title: Text(r.logement.titre,
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text(
-                    '${formaterPlage(r.arrivee, r.depart)} · ${r.voyageurs} voyageur(s)\n${r.moyenPaiement}',
-                  ),
-                  isThreeLine: true,
-                  trailing: Text(formaterPrix(r.total),
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
                 ),
               );
             },
@@ -169,6 +171,15 @@ class ProfilScreen extends StatelessWidget {
         label: const Text('Publier un logement'),
       ),
       const SizedBox(height: 8),
+      ListTile(
+        leading: const Icon(Icons.inbox_outlined),
+        title: const Text('Réservations reçues (hôte)'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const ReservationsRecuesScreen()),
+        ),
+      ),
       ListTile(
         leading: const Icon(Icons.calendar_month_outlined),
         title: const Text('Mes réservations'),

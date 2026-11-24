@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../data/app_state.dart';
 import '../models/reservation.dart';
+import '../services/auth_service.dart';
+import '../services/reservation_service.dart';
 import '../theme.dart';
 import '../utils/format.dart';
 import 'confirmation_screen.dart';
@@ -43,16 +44,27 @@ class _PaiementScreenState extends State<PaiementScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _enCours = true);
-    await Future.delayed(const Duration(seconds: 2)); // simulation
-    if (!mounted) return;
-
-    final confirmee = widget.reservation.avecPaiement(_moyen.libelle);
-    ajouterReservation(confirmee);
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => ConfirmationScreen(reservation: confirmee)),
-    );
+    try {
+      // Le paiement est encore SIMULÉ : on enregistre directement la réservation.
+      final user = AuthService.actuel!;
+      final confirmee = await ReservationService.creer(widget.reservation.copier(
+        moyenPaiement: _moyen.libelle,
+        voyageurId: user.uid,
+        voyageurNom: user.displayName ?? '',
+      ));
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => ConfirmationScreen(reservation: confirmee)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('La réservation a échoué : $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _enCours = false);
+    }
   }
 
   @override
