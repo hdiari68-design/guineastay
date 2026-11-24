@@ -34,7 +34,7 @@ class CarteReservation extends StatelessWidget {
     );
     if (ok != true) return;
     try {
-      await ReservationService.annuler(reservation.id);
+      await ReservationService.annuler(reservation);
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)

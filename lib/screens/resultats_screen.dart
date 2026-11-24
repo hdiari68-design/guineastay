@@ -41,11 +41,13 @@ class ResultatsScreen extends StatelessWidget {
         ),
       ),
       body: resultats.isEmpty
-          ? const Center(
+          ? Center(
               child: Padding(
-                padding: EdgeInsets.all(32),
+                padding: const EdgeInsets.all(32),
                 child: Text(
-                  'Aucun logement ne correspond à ta recherche.\nEssaie d\'enlever quelques filtres.',
+                  arrivee != null
+                      ? 'Aucun logement libre à ces dates.\nEssaie d\'autres dates ou enlève quelques filtres.'
+                      : 'Aucun logement ne correspond à ta recherche.\nEssaie d\'enlever quelques filtres.',
                   textAlign: TextAlign.center,
                 ),
               ),

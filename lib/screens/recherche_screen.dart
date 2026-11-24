@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/donnees_test.dart';
 import '../services/logement_service.dart';
+import '../services/reservation_service.dart';
 import '../utils/format.dart';
 import '../widgets/compteur.dart';
 import '../widgets/infos_reservation.dart';
@@ -23,6 +24,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
   String? _type; // null = tous les types
   final Set<String> _equipements = {};
   double _noteMin = 0;
+  bool _enCours = false; // vérification des disponibilités
 
   @override
   void dispose() {
@@ -44,10 +46,10 @@ class _RechercheScreenState extends State<RechercheScreen> {
     }
   }
 
-  void _rechercher() {
+  Future<void> _rechercher() async {
     final texte = _destination.text.trim().toLowerCase();
 
-    final resultats = LogementService.tous.value.where((l) {
+    var resultats = LogementService.tous.value.where((l) {
       final lieuOk = texte.isEmpty ||
           l.ville.toLowerCase().contains(texte) ||
           l.quartier.toLowerCase().contains(texte);
@@ -57,6 +59,28 @@ class _RechercheScreenState extends State<RechercheScreen> {
       final capaciteOk = l.voyageursMax >= _voyageurs;
       return lieuOk && typeOk && equipOk && noteOk && capaciteOk;
     }).toList();
+
+    // Avec des dates : on garde seulement les logements LIBRES (comme Airbnb).
+    final dates = _dates;
+    if (dates != null) {
+      setState(() => _enCours = true);
+      try {
+        final libres = await Future.wait(resultats.map((l) async {
+          final occupees = await ReservationService.periodesOccupees(l.id);
+          return !occupees.any((p) => ReservationService.chevauche(p, dates.start, dates.end));
+        }));
+        resultats = [
+          for (var i = 0; i < resultats.length; i++)
+            if (libres[i]) resultats[i],
+        ];
+      } catch (_) {
+        // Si la vérification échoue (pas d'Internet...), on affiche tout :
+        // la réservation sera de toute façon vérifiée au moment de réserver.
+      } finally {
+        if (mounted) setState(() => _enCours = false);
+      }
+      if (!mounted) return;
+    }
 
     Navigator.push(
       context,
@@ -165,9 +189,15 @@ class _RechercheScreenState extends State<RechercheScreen> {
                 ),
                 const SizedBox(height: 8),
                 FilledButton.icon(
-                  onPressed: _rechercher,
-                  icon: const Icon(Icons.search),
-                  label: const Text('Rechercher'),
+                  onPressed: _enCours ? null : _rechercher,
+                  icon: _enCours
+                      ? const SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Icon(Icons.search),
+                  label: Text(_enCours ? 'Recherche des logements libres…' : 'Rechercher'),
                 ),
               ],
             ),

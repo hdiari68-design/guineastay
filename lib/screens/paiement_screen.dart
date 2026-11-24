@@ -60,7 +60,11 @@ class _PaiementScreenState extends State<PaiementScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('La réservation a échoué : $e')),
+        SnackBar(
+          content: Text(e is DatesIndisponibles
+              ? e.toString() // quelqu'un a réservé ces dates entre-temps
+              : 'La réservation a échoué : $e'),
+        ),
       );
     } finally {
       if (mounted) setState(() => _enCours = false);
